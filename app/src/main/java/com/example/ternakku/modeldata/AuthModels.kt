@@ -34,3 +34,16 @@ data class RegisterResponse(
     val message: String = "",
     val data: UserData? = null
 )
+
+@Serializable
+data class ValidationErrorItem(
+    val msg: String = "",
+    val path: String = ""
+)
+
+@Serializable
+data class ApiErrorResponse(
+    val success: Boolean = false,
+    val message: String? = null,
+    val errors: List<ValidationErrorItem>? = null
+)
