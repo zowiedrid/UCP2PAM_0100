@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import com.example.ternakku.R
+import com.example.ternakku.ui.theme.TernakKuTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,4 +54,15 @@ fun TernakTopAppBar(
         },
         actions = actions
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun TernakTopAppBarPreview() {
+    TernakKuTheme {
+        TernakTopAppBar(
+            title = "Katalog Hewan",
+            canNavigateBack = true
+        )
+    }
 }
