@@ -5,24 +5,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +72,10 @@ fun HalamanHome(
 
     HomeContent(
         statusUi = statusUi,
+        searchQuery = viewModel.searchQuery,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        selectedStatus = viewModel.selectedStatus,
+        onStatusFilterChange = viewModel::onStatusFilterChange,
         onRefresh = { viewModel.loadHewan() },
         onEntryClick = navigateToEntry,
         onDetailClick = navigateToDetail,
@@ -74,6 +86,10 @@ fun HalamanHome(
 @Composable
 fun HomeContent(
     statusUi: StatusUiHewan,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    selectedStatus: String?,
+    onStatusFilterChange: (String?) -> Unit,
     onRefresh: () -> Unit,
     onEntryClick: () -> Unit,
     onDetailClick: (Int) -> Unit,
@@ -98,80 +114,179 @@ fun HomeContent(
             }
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp)
         ) {
-            when (statusUi) {
-                is StatusUiHewan.Loading, is StatusUiHewan.Unauthorized -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
+            Spacer(modifier = Modifier.height(12.dp))
 
-                is StatusUiHewan.Error -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = statusUi.message,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Button(onClick = onRefresh) {
-                            Text(stringResource(R.string.btn_coba_lagi))
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                placeholder = { Text(stringResource(R.string.cari_hewan)) },
+                leadingIcon = {
+                    Icon(Icons.Default.Search, contentDescription = null)
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { onSearchQueryChange("") }) {
+                            Icon(Icons.Default.Close, contentDescription = "Bersihkan")
                         }
                     }
-                }
+                },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-                is StatusUiHewan.Success -> {
-                    if (statusUi.listHewan.isEmpty()) {
-                        Text(
-                            text = "Belum ada data hewan",
-                            modifier = Modifier.align(Alignment.Center),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val statusOptions = listOf(
+                    null to "Semua",
+                    "tersedia" to "Tersedia",
+                    "terjual" to "Terjual"
+                )
+                statusOptions.forEach { (statusValue, label) ->
+                    val isSelected = if (statusValue == null) {
+                        selectedStatus.isNullOrBlank()
                     } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 0.dp),
+                        selectedStatus.equals(statusValue, ignoreCase = true)
+                    }
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onStatusFilterChange(statusValue) },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when (statusUi) {
+                    is StatusUiHewan.Loading, is StatusUiHewan.Unauthorized -> {
+                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    }
+
+                    is StatusUiHewan.Error -> {
+                        Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            items(statusUi.listHewan, key = { it.id }) { hewan ->
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onDetailClick(hewan.id) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Text(
-                                            text = hewan.nama,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "Jenis: ${hewan.jenis} • ${hewan.status}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = formatRupiah(hewan.harga),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
+                            Text(
+                                text = statusUi.message,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Button(onClick = onRefresh) {
+                                Text(stringResource(R.string.btn_coba_lagi))
+                            }
+                        }
+                    }
+
+                    is StatusUiHewan.Success -> {
+                        if (statusUi.listHewan.isEmpty()) {
+                            Text(
+                                text = "Belum ada data hewan",
+                                modifier = Modifier.align(Alignment.Center),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(bottom = 80.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(statusUi.listHewan, key = { it.id }) { hewan ->
+                                    HewanCardItem(
+                                        hewan = hewan,
+                                        onDetailClick = onDetailClick
+                                    )
                                 }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun HewanCardItem(
+    hewan: DataHewan,
+    onDetailClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isTersedia = hewan.status.equals("tersedia", ignoreCase = true)
+    val badgeContainerColor = if (isTersedia) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val badgeContentColor = if (isTersedia) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable { onDetailClick(hewan.id) },
+        shape = RoundedCornerShape(14.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = hewan.nama,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = badgeContainerColor,
+                    contentColor = badgeContentColor
+                ) {
+                    Text(
+                        text = hewan.status.replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = "Jenis: ${hewan.jenis}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Text(
+                text = formatRupiah(hewan.harga),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -187,6 +302,10 @@ fun HalamanHomePreview() {
                     DataHewan(id = 2, nama = "Kambing Etawa", jenis = "Kambing", harga = 4500000, status = "terjual")
                 )
             ),
+            searchQuery = "",
+            onSearchQueryChange = {},
+            selectedStatus = null,
+            onStatusFilterChange = {},
             onRefresh = {},
             onEntryClick = {},
             onDetailClick = {}
