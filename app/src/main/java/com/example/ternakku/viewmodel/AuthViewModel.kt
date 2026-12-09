@@ -65,4 +65,42 @@ class AuthViewModel(
             )
         }
     }
+
+    fun register(onSuccess: () -> Unit) {
+        val username = uiState.username.trim()
+        val email = uiState.email.trim()
+        val password = uiState.password
+
+        if (username.length < 3 || username.contains(" ")) {
+            uiState = uiState.copy(errorMessage = "Username minimal 3 karakter dan tanpa spasi")
+            return
+        }
+        if (!email.contains("@")) {
+            uiState = uiState.copy(errorMessage = "Format email tidak valid")
+            return
+        }
+        if (password.length < 8) {
+            uiState = uiState.copy(errorMessage = "Password minimal 8 karakter")
+            return
+        }
+
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoading = true, errorMessage = null)
+            repositoryAuth.register(username, email, password).fold(
+                onSuccess = { response ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        successMessage = response.message.ifBlank { "Registrasi berhasil! Silakan login." }
+                    )
+                    onSuccess()
+                },
+                onFailure = { error ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        errorMessage = error.message ?: "Registrasi gagal"
+                    )
+                }
+            )
+        }
+    }
 }
