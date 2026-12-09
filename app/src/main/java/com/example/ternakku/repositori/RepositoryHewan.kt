@@ -73,12 +73,46 @@ class JaringanRepositoryHewan(
         }
     }
 
-    override suspend fun createHewan(request: HewanRequest): Result<DataHewan> =
-        Result.failure(NotImplementedError("Belum diimplementasikan"))
+    override suspend fun createHewan(request: HewanRequest): Result<DataHewan> {
+        return try {
+            val response = serviceApi.createHewan(request)
+            if (response.isSuccessful) {
+                val data = response.body()?.data
+                    ?: return Result.failure(Exception("Respon server tidak lengkap"))
+                Result.success(data)
+            } else {
+                handleAuthFailure(response.code(), ErrorParser.parse(response))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Gagal menyimpan data: ${e.localizedMessage ?: "Periksa koneksi"}"))
+        }
+    }
 
-    override suspend fun updateHewan(id: Int, request: HewanRequest): Result<DataHewan> =
-        Result.failure(NotImplementedError("Belum diimplementasikan"))
+    override suspend fun updateHewan(id: Int, request: HewanRequest): Result<DataHewan> {
+        return try {
+            val response = serviceApi.updateHewan(id, request)
+            if (response.isSuccessful) {
+                val data = response.body()?.data
+                    ?: return Result.failure(Exception("Respon server tidak lengkap"))
+                Result.success(data)
+            } else {
+                handleAuthFailure(response.code(), ErrorParser.parse(response))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Gagal memperbarui data: ${e.localizedMessage ?: "Periksa koneksi"}"))
+        }
+    }
 
-    override suspend fun deleteHewan(id: Int): Result<String> =
-        Result.failure(NotImplementedError("Belum diimplementasikan"))
+    override suspend fun deleteHewan(id: Int): Result<String> {
+        return try {
+            val response = serviceApi.deleteHewan(id)
+            if (response.isSuccessful) {
+                Result.success(response.body()?.message ?: "Data hewan berhasil dihapus")
+            } else {
+                handleAuthFailure(response.code(), ErrorParser.parse(response))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception("Gagal menghapus data: ${e.localizedMessage ?: "Periksa koneksi"}"))
+        }
+    }
 }
